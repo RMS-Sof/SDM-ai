@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Software Design & Methodologies</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+<style>
+/* ════════════════════════════════════════
+   TOKENS
+════════════════════════════════════════ */
+:root {
+  --cream:    #F4EFE4;
+  --paper:    #EDE8DB;
+  --ink:      #1C1712;
+  --ink2:     #3D3630;
+  --muted:    #8C8070;
+  --rule:     #C8BFB0;
+  --orange:   #E84B00;
+  --cobalt:   #1845C8;
+  --sage:     #24705A;
+  --blush:    #C8402A;
+  --card-bg:  #FFFFFF;
+  --card-bd:  #DDD5C8;
+}
+
+/* ════════════════════════════════════════
+   RESET & BASE
+════════════════════════════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* Subtle texture */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 9000;
+}
+
+/* ════════════════════════════════════════
+   DECK & SLIDES
+════════════════════════════════════════ */
+.deck { position: relative; width: 100%; height: 100vh; }
+
+.slide {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  padding: 52px 72px 88px;
+  opacity: 0;
+  transform: translateX(48px);
+  transition: opacity .42s cubic-bezier(.4,0,.2,1), transform .42s cubic-bezier(.4,0,.2,1);
+  pointer-events: none;
+}
+.slide.active { opacity: 1; transform: translateX(0); pointer-events: all; }
+.slide.exit   { opacity: 0; transform: translateX(-48px); }
+
+/* ═══ Top bar ═══ */
+.topbar {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 40px;
+  border-bottom: 1px solid var(--rule);
+}
+.tb-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 9.5px; letter-spacing: .22em;
+  text-transform: uppercase; color: var(--muted);
+}
+.tb-num {
+  font-family: 'Space Mono', monospace;
+  font-size: 9.5px; color: var(--muted);
+}
+
+/* ═══ Progress ═══ */
+#progress {
+  position: fixed; bottom: 0; left: 0;
+  height: 3px; background: var(--orange);
+  transition: width .42s cubic-bezier(.4,0,.2,1);
+  z-index: 999;
+}
+
+/* ═══ Nav ═══ */
+.nav {
+  position: fixed; bottom: 20px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px;
+  z-index: 999;
+}
+.nbtn {
+  width: 38px; height: 38px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-bd);
+  border-radius: 6px;
+  color: var(--ink2); font-size: 15px;
+  cursor: pointer; font-family: inherit;
+  transition: all .15s;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+.nbtn:hover { border-color: var(--orange); color: var(--orange); }
+.ndots {
+  display: flex; gap: 5px; align-items: center;
+  background: var(--card-bg);
+  border: 1px solid var(--card-bd);
+  border-radius: 6px;
+  padding: 7px 10px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+.dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--rule); cursor: pointer;
+  transition: all .2s;
+}
+.dot.on { background: var(--orange); transform: scale(1.5); }
+.keyhelp {
+  position: fixed; bottom: 26px; right: 40px;
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; color: var(--muted); letter-spacing: .1em;
+  z-index: 999;
+}
+
+/* ════════════════════════════════════════
+   TYPOGRAPHY SYSTEM
+════════════════════════════════════════ */
+.overline {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; letter-spacing: .28em;
+  text-transform: uppercase; color: var(--orange);
+  margin-bottom: 14px;
+}
+.hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(3.5rem, 7.5vw, 6.8rem);
+  font-weight: 900; line-height: .92;
+  letter-spacing: -.02em; color: var(--ink);
+}
+.hero-title .ital { font-style: italic; color: var(--orange); }
+.hero-title .co   { color: var(--cobalt); }
+.hero-title .sa   { color: var(--sage); }
+
+.section-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; letter-spacing: .2em;
+  text-transform: uppercase; color: var(--muted);
+  border-left: 2px solid var(--orange);
+  padding-left: 10px; margin-bottom: 10px;
+}
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.9rem, 3.8vw, 3rem);
+  font-weight: 900; line-height: 1.05;
+  letter-spacing: -.018em;
+}
+.section-title .ital { font-style: italic; }
+.section-title .oc { color: var(--orange); }
+.section-title .cc { color: var(--cobalt); }
+.section-title .sc { color: var(--sage); }
+
+.body-text {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: .92rem; line-height: 1.72;
+  color: var(--ink2); font-weight: 400;
+}
+.lead {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.08rem; font-style: italic;
+  color: var(--muted); line-height: 1.65;
+  max-width: 600px;
+}
+
+/* Section header block */
+.sec-hd {
+  width: 100%; max-width: 1020px;
+  margin-bottom: 32px;
+  display: flex; gap: 32px; align-items: flex-start;
+}
+.sec-n {
+  font-family: 'Playfair Display', serif;
+  font-size: 6rem; font-weight: 900;
+  color: var(--paper); line-height: 1;
+  flex-shrink: 0; margin-top: -8px;
+  -webkit-text-stroke: 1.5px var(--rule);
+}
+.sec-body { flex: 1; }
+
+/* Ruled separator */
+.rule-line {
+  width: 100%; height: 1px;
+  background: var(--rule); margin: 16px 0;
+}
+.rule-thick {
+  width: 48px; height: 3px;
+  background: var(--orange); margin: 14px 0 22px;
+  border-radius: 2px;
+}
+
+/* ════════════════════════════════════════
+   CARD SYSTEM
+════════════════════════════════════════ */
+.grid { display: grid; gap: 12px; width: 100%; max-width: 1020px; }
+.g2   { grid-template-columns: 1fr 1fr; }
+.g3   { grid-template-columns: 1fr 1fr 1fr; }
+.g4   { grid-template-columns: repeat(4,1fr); }
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-bd);
+  border-radius: 8px; padding: 20px;
+  position: relative; overflow: hidden;
+  transition: box-shadow .2s, transform .2s;
+}
+.card:hover {
+  box-shadow: 0 4px 20px rgba(0,0,0,.1);
+  transform: translateY(-2px);
+}
+.card::after {
+  content: '';
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 3px;
+  background: var(--rule);
+  transition: background .2s;
+}
+.card:hover::after { background: var(--orange); }
+.ct { font-size: .9rem; font-weight: 700; margin-bottom: 8px; color: var(--ink); }
+.cb { font-size: .78rem; color: var(--muted); line-height: 1.62; font-weight: 400; }
+
+/* Card color variants */
+.card.o::after { background: var(--orange); }
+.card.o .ct    { color: var(--orange); }
+.card.c::after { background: var(--cobalt); }
+.card.c .ct    { color: var(--cobalt); }
+.card.s::after { background: var(--sage); }
+.card.s .ct    { color: var(--sage); }
+.card.b::after { background: var(--blush); }
+.card.b .ct    { color: var(--blush); }
+
+/* Filled accent cards */
+.card.fill-o { background: var(--orange); border-color: var(--orange); }
+.card.fill-o::after { display: none; }
+.card.fill-o .ct, .card.fill-o .cb { color: #fff; }
+.card.fill-o .cb { opacity: .85; }
+
+.card.fill-c { background: var(--cobalt); border-color: var(--cobalt); }
+.card.fill-c::after { display: none; }
+.card.fill-c .ct, .card.fill-c .cb { color: #fff; }
+.card.fill-c .cb { opacity: .85; }
+
+.card.fill-s { background: var(--sage); border-color: var(--sage); }
+.card.fill-s::after { display: none; }
+.card.fill-s .ct, .card.fill-s .cb { color: #fff; }
+.card.fill-s .cb { opacity: .85; }
+
+/* ════════════════════════════════════════
+   CODE BLOCK
+════════════════════════════════════════ */
+.code {
+  background: #16140F;
+  border: 1px solid #2E2A22;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-family: 'Space Mono', monospace;
+  font-size: .73rem; line-height: 1.85;
+  width: 100%; max-width: 1000px;
+  color: #9A9080;
+}
+.code .kw { color: #F0901A; }
+.code .fn { color: #7DB8E8; }
+.code .st { color: #88C27A; }
+.code .cm { color: #3E3A32; }
+.code .tp { color: #E87A68; }
+.code .nm { color: #D4C8B0; }
+.code .op { color: #C8A060; }
+
+/* ════════════════════════════════════════
+   TIMELINE (VERTICAL)
+════════════════════════════════════════ */
+.tl { width: 100%; max-width: 860px; }
+.tl-row { display: flex; gap: 22px; }
+.tl-spine { display: flex; flex-direction: column; align-items: center; }
+.tl-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--orange); flex-shrink: 0; margin-top: 3px;
+  box-shadow: 0 0 0 3px rgba(232,75,0,.15);
+}
+.tl-wire { width: 1px; flex: 1; background: var(--rule); min-height: 20px; }
+.tl-body { padding-bottom: 22px; }
+.tl-tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; color: var(--orange);
+  letter-spacing: .16em; margin-bottom: 3px;
+}
+.tl-title { font-size: .9rem; font-weight: 700; margin-bottom: 3px; color: var(--ink); }
+.tl-desc  { font-size: .78rem; color: var(--muted); line-height: 1.58; }
+
+/* ════════════════════════════════════════
+   HORIZONTAL STEPS
+════════════════════════════════════════ */
+.hsteps { display: flex; width: 100%; max-width: 1020px; gap: 0; }
+.hstep  { flex: 1; padding-right: 16px; position: relative; }
+.hstep::after {
+  content: '';
+  position: absolute; top: 13px; right: 0;
+  width: calc(100% - 26px); height: 1px;
+  background: var(--rule); margin-left: 26px;
+}
+.hstep:last-child::after { display: none; }
+.hstep-n {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--orange); color: #fff;
+  font-size: .7rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 10px; position: relative; z-index: 1;
+  font-family: 'Space Mono', monospace;
+}
+.hstep-t { font-size: .82rem; font-weight: 700; margin-bottom: 5px; color: var(--ink); }
+.hstep-d { font-size: .72rem; color: var(--muted); line-height: 1.55; padding-right: 12px; }
+
+/* ════════════════════════════════════════
+   TABLE
+════════════════════════════════════════ */
+.tbl { width: 100%; max-width: 1000px; border-collapse: collapse; }
+.tbl thead tr { border-bottom: 2px solid var(--ink); }
+.tbl th {
+  font-family: 'Space Mono', monospace;
+  font-size: .68rem; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--muted);
+  text-align: left; padding: 10px 16px;
+}
+.tbl td {
+  padding: 11px 16px; font-size: .8rem;
+  border-bottom: 1px solid var(--rule); line-height: 1.5;
+}
+.tbl tr:last-child td { border: none; }
+.tbl tr:hover td { background: rgba(232,75,0,.03); }
+.tbl .th { font-weight: 700; color: var(--cobalt); }
+
+/* ════════════════════════════════════════
+   TWO-COLUMN
+════════════════════════════════════════ */
+.twoc { display: flex; gap: 36px; width: 100%; max-width: 1020px; align-items: flex-start; }
+.tc   { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+/* ════════════════════════════════════════
+   QUOTE
+════════════════════════════════════════ */
+.bq {
+  border-left: 3px solid var(--orange);
+  padding: 20px 28px;
+  background: var(--card-bg);
+  border-radius: 0 8px 8px 0;
+  max-width: 800px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+}
+.bq p {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.32rem; font-style: italic;
+  line-height: 1.45; color: var(--ink);
+  margin-bottom: 10px;
+}
+.bq cite {
+  font-family: 'Space Mono', monospace;
+  font-size: .7rem; color: var(--muted); letter-spacing: .1em;
+}
+
+/* ════════════════════════════════════════
+   PILL TAGS
+════════════════════════════════════════ */
+.pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 860px; }
+.pill {
+  padding: 7px 15px; border-radius: 100px;
+  border: 1px solid var(--card-bd);
+  font-size: .76rem; font-weight: 600;
+  background: var(--card-bg); color: var(--ink2);
+  cursor: default; transition: all .15s;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+.pill:hover { border-color: var(--orange); color: var(--orange); }
+
+/* ════════════════════════════════════════
+   BADGE
+════════════════════════════════════════ */
+.badge {
+  display: inline-block;
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; letter-spacing: .1em;
+  padding: 3px 10px; border-radius: 100px;
+  text-transform: uppercase; font-weight: 700;
+}
+.bo { border: 1.5px solid var(--orange); color: var(--orange); }
+.bc { border: 1.5px solid var(--cobalt); color: var(--cobalt); }
+.bs { border: 1.5px solid var(--sage);   color: var(--sage); }
+
+/* ════════════════════════════════════════
+   STAT
+════════════════════════════════════════ */
+.stat { text-align: center; }
+.sn {
+  font-family: 'Playfair Display', serif;
+  font-size: 4.2rem; font-weight: 900;
+  color: var(--orange); line-height: 1;
+  letter-spacing: -.03em;
+}
+.sl { font-size: .76rem; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+
+/* ════════════════════════════════════════
+   COMPARISON BAND
+════════════════════════════════════════ */
+.versus {
+  display: flex; width: 100%; max-width: 1000px;
+  border: 1px solid var(--card-bd); border-radius: 10px; overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+}
+.vs-col { flex: 1; padding: 24px; }
+.vs-col:first-child { border-right: 1px solid var(--card-bd); background: var(--card-bg); }
+.vs-col:last-child  { background: var(--cream); }
+.vs-head {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.2rem; font-weight: 700;
+  margin-bottom: 14px; padding-bottom: 10px;
+  border-bottom: 2px solid currentColor;
+}
+.vs-head.oc { color: var(--orange); }
+.vs-head.cc { color: var(--cobalt); }
+.vs-item {
+  font-size: .8rem; color: var(--ink2);
+  padding: 7px 0; border-bottom: 1px solid var(--rule);
+  line-height: 1.45; display: flex; gap: 8px; align-items: flex-start;
+}
+.vs-item:last-child { border: none; }
+.vs-bullet { flex-shrink: 0; margin-top: 2px; }
+
+/* ════════════════════════════════════════
+   MATRIX GRID (2×2)
+════════════════════════════════════════ */
+.matrix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 0; border: 1px solid var(--card-bd);
+  border-radius: 10px; overflow: hidden;
+  width: 100%; max-width: 840px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+}
+.mx-cell {
+  padding: 20px; background: var(--card-bg);
+  border-right: 1px solid var(--card-bd);
+  border-bottom: 1px solid var(--card-bd);
+  transition: background .2s;
+}
+.mx-cell:nth-child(2)  { border-right: none; }
+.mx-cell:nth-child(3)  { border-bottom: none; }
+.mx-cell:nth-child(4)  { border-right: none; border-bottom: none; }
+.mx-cell:hover { background: #FAFAF8; }
+.mx-tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 8.5px; letter-spacing: .15em;
+  color: var(--orange); text-transform: uppercase; margin-bottom: 6px;
+}
+.mx-t { font-size: .88rem; font-weight: 700; margin-bottom: 6px; }
+.mx-d { font-size: .75rem; color: var(--muted); line-height: 1.55; }
+
+/* ════════════════════════════════════════
+   LAYER DIAGRAM
+════════════════════════════════════════ */
+.layers { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 860px; }
+.layer {
+  display: flex; align-items: center; gap: 16px;
+  border-radius: 7px; padding: 13px 20px;
+  border: 1px solid var(--card-bd); background: var(--card-bg);
+  transition: transform .15s;
+}
+.layer:hover { transform: translateX(4px); }
+.layer-badge {
+  font-family: 'Space Mono', monospace;
+  font-size: 8.5px; letter-spacing: .12em;
+  text-transform: uppercase; padding: 3px 10px;
+  border-radius: 4px; font-weight: 700; flex-shrink: 0; min-width: 120px; text-align: center;
+}
+.layer-title { font-size: .88rem; font-weight: 700; flex-shrink: 0; min-width: 160px; }
+.layer-desc  { font-size: .76rem; color: var(--muted); line-height: 1.5; }
+
+/* Cover decorative lines */
+.deco-lines {
+  position: absolute; inset: 0;
+  pointer-events: none; overflow: hidden;
+}
+.deco-lines span {
+  position: absolute; background: var(--rule);
+  opacity: .5;
+}
+
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<div class="deck">
+
+<!-- ══════════════════════════════════
+  01 — COVER
+══════════════════════════════════ -->
+<div class="slide active" id="s1">
+  <div class="topbar">
+    <div class="tb-label">Software Design &amp; Methodologies — A Field Guide</div>
+    <div class="tb-num">01 / 25</div>
+  </div>
+
+  <div class="deco-lines">
+    <span style="top:0;left:68px;width:1px;height:100%;"></span>
+    <span style="top:0;right:68px;width:1px;height:100%;"></span>
+    <span style="top:50%;left:0;width:100%;height:1px;"></span>
+  </div>
+
+  <div style="text-align:center;max-width:960px;position:relative;">
+    <div class="overline" style="margin-bottom:20px;">Comprehensive Field Guide — 2024 Edition</div>
+    <div class="hero-title" style="margin-bottom:28px;">
+      Software<br>
+      <span class="ital">Design</span> &amp;<br>
+      <span class="co">Methodologies</span>
+    </div>
+    <div class="rule-thick" style="margin:0 auto 24px;"></div>
+    <p class="lead" style="margin:0 auto 36px;">
+      From first principles to modern paradigms — the concepts, patterns,
+      and processes that define how great software is conceived, shaped, and delivered.
+    </p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <span class="badge bo">25 Slides</span>
+      <span class="badge bc">Design Principles &amp; Patterns</span>
+      <span class="badge bs">Agile · Lean · Formal Methods</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  02 — WHAT IS SOFTWARE DESIGN
+══════════════════════════════════ -->
+<div class="slide" id="s2">
+  <div class="topbar">
+    <div class="tb-label">Foundations</div>
+    <div class="tb-num">02 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">01</div>
+    <div class="sec-body">
+      <div class="section-label">What is Software Design?</div>
+      <div class="section-title">The <span class="ital oc">art and science</span> of shaping software</div>
+      <p class="lead" style="margin-top:10px;">Software design bridges the gap between requirements and implementation — it is the blueprint before the build, and the blueprint that must survive contact with reality.</p>
+    </div>
+  </div>
+  <div class="grid g3">
+    <div class="card o">
+      <div class="ct">🏛 Structural Design</div>
+      <div class="cb">How components are arranged, divided, and connected. Concerned with modules, packages, layers, and the dependencies between them. The skeleton of the system.</div>
+    </div>
+    <div class="card c">
+      <div class="ct">⚙️ Behavioral Design</div>
+      <div class="cb">How components interact over time. Sequences, state machines, protocols, event flows. The choreography of data and control through the running system.</div>
+    </div>
+    <div class="card s">
+      <div class="ct">📐 Design Goals</div>
+      <div class="cb">Correctness · Reliability · Efficiency · Maintainability · Reusability · Testability · Security. Good design optimises for the right goals — and makes trade-offs explicit.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🔭 Levels of Abstraction</div>
+      <div class="cb"><strong>Architectural</strong> — system-wide structure.<br><strong>High-level</strong> — component and module design.<br><strong>Detailed</strong> — classes, functions, algorithms.</div>
+    </div>
+    <div class="card fill-o">
+      <div class="ct">⚠️ No Silver Bullet</div>
+      <div class="cb">Fred Brooks (1987) — there is no single technique that eliminates complexity. Essential complexity cannot be removed; only accidental complexity can be managed.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🎯 Design vs. Architecture</div>
+      <div class="cb">Architecture = the decisions that are hard to change. Design = everything else. The line shifts with project scale, but both require deliberate intent.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  03 — DESIGN PRINCIPLES
+══════════════════════════════════ -->
+<div class="slide" id="s3">
+  <div class="topbar">
+    <div class="tb-label">Principles</div>
+    <div class="tb-num">03 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">02</div>
+    <div class="sec-body">
+      <div class="section-label">Core Design Principles</div>
+      <div class="section-title">The <span class="ital cc">laws</span> that guide good design</div>
+      <p class="lead" style="margin-top:10px;">Not rules, but heuristics developed through decades of painful experience. Violate them knowingly, never unknowingly.</p>
+    </div>
+  </div>
+  <div class="grid g3">
+    <div class="card o">
+      <div class="ct">🔒 Encapsulation</div>
+      <div class="cb">Hide implementation details behind stable interfaces. Changes inside a module should not ripple through the whole system. Information hiding = resilience.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🔗 Low Coupling</div>
+      <div class="cb">Modules should depend on each other as little as possible. Fewer connections = fewer ways things can break. Measure coupling by the count of inter-module dependencies.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🎯 High Cohesion</div>
+      <div class="cb">Elements within a module should belong together — related by function, data, or purpose. A module that does one thing does it well and is easy to understand.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🧩 Separation of Concerns</div>
+      <div class="cb">Different aspects of the system — persistence, business rules, UI, security — should live in distinct places. Mixing concerns is the origin of most maintainability crises.</div>
+    </div>
+    <div class="card c">
+      <div class="ct">📐 Principle of Least Astonishment</div>
+      <div class="cb">A component should behave in a way its users expect. Surprising behaviour is a design defect. Good design is invisible — it does what you think it will.</div>
+    </div>
+    <div class="card">
+      <div class="ct">📦 Single Source of Truth</div>
+      <div class="cb">Every piece of knowledge must have one authoritative representation. Duplication breeds inconsistency; inconsistency breeds bugs; bugs breed mistrust.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  04 — SOLID
+══════════════════════════════════ -->
+<div class="slide" id="s4">
+  <div class="topbar">
+    <div class="tb-label">Principles</div>
+    <div class="tb-num">04 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">03</div>
+    <div class="sec-body">
+      <div class="section-label">Object-Oriented Design</div>
+      <div class="section-title">The <span class="ital oc">SOLID</span> Principles</div>
+      <p class="lead" style="margin-top:10px;">Five principles by Robert C. Martin that make OO systems easier to understand, maintain, and extend. Violate any one of them and the code quietly becomes brittle.</p>
+    </div>
+  </div>
+  <div class="tl">
+    <div class="tl-row">
+      <div class="tl-spine"><div class="tl-dot"></div><div class="tl-wire"></div></div>
+      <div class="tl-body"><div class="tl-tag">S — Single Responsibility</div><div class="tl-title">A class should have only one reason to change.</div><div class="tl-desc">Each class owns exactly one concern. When a class has multiple reasons to change, changes to one concern contaminate others. Extract ruthlessly.</div></div>
+    </div>
+    <div class="tl-row">
+      <div class="tl-spine"><div class="tl-dot"></div><div class="tl-wire"></div></div>
+      <div class="tl-body"><div class="tl-tag">O — Open/Closed</div><div class="tl-title">Open for extension, closed for modification.</div><div class="tl-desc">New behaviour is added by writing new code, not by editing existing tested code. Achieved via abstractions, polymorphism, and composition.</div></div>
+    </div>
+    <div class="tl-row">
+      <div class="tl-spine"><div class="tl-dot"></div><div class="tl-wire"></div></div>
+      <div class="tl-body"><div class="tl-tag">L — Liskov Substitution</div><div class="tl-title">Subtypes must honour the contracts of their base types.</div><div class="tl-desc">If S is a subtype of T, substituting S for T must not break any program. Behavioural compatibility, not just syntactic. Violations make polymorphism dangerous.</div></div>
+    </div>
+    <div class="tl-row">
+      <div class="tl-spine"><div class="tl-dot"></div><div class="tl-wire"></div></div>
+      <div class="tl-body"><div class="tl-tag">I — Interface Segregation</div><div class="tl-title">Clients should not depend on interfaces they do not use.</div><div class="tl-desc">Fat interfaces force implementors to provide methods they don't need. Break interfaces along client boundaries. Many small interfaces beat one large one.</div></div>
+    </div>
+    <div class="tl-row">
+      <div class="tl-spine"><div class="tl-dot"></div></div>
+      <div class="tl-body" style="padding-bottom:0;"><div class="tl-tag">D — Dependency Inversion</div><div class="tl-title">Depend on abstractions, not concretions.</div><div class="tl-desc">High-level policy must not depend on low-level detail. Both should depend on abstractions. Inject dependencies; never hard-wire them. Enables testability and flexibility.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  05 — DESIGN PATTERNS (CREATIONAL)
+══════════════════════════════════ -->
+<div class="slide" id="s5">
+  <div class="topbar">
+    <div class="tb-label">Design Patterns</div>
+    <div class="tb-num">05 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">04</div>
+    <div class="sec-body">
+      <div class="section-label">Gang of Four (GoF) — 1994</div>
+      <div class="section-title"><span class="ital cc">Creational</span> Patterns</div>
+      <p class="lead" style="margin-top:10px;">Patterns that control how objects are created — increasing flexibility and promoting reuse of code by abstracting the instantiation process.</p>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-bottom:12px;">
+    <div class="card c">
+      <div class="ct">🏭 Factory Method</div>
+      <div class="cb">Defines an interface for creating objects but lets subclasses decide which class to instantiate. Decouples client code from concrete product types.</div>
+    </div>
+    <div class="card c">
+      <div class="ct">🏗 Abstract Factory</div>
+      <div class="cb">Creates families of related objects without specifying their concrete classes. Ensures product families are used together and consistently.</div>
+    </div>
+    <div class="card c">
+      <div class="ct">🔧 Builder</div>
+      <div class="cb">Separates the construction of a complex object from its representation. The same construction process can create different representations. Solves telescoping constructor anti-pattern.</div>
+    </div>
+    <div class="card c">
+      <div class="ct">♻️ Prototype</div>
+      <div class="cb">Create new objects by copying (cloning) existing ones. Useful when object creation is expensive or when classes to instantiate are specified at runtime.</div>
+    </div>
+    <div class="card fill-c">
+      <div class="ct">🔑 Singleton</div>
+      <div class="cb">Ensures a class has exactly one instance and provides a global access point to it. Often overused — prefer dependency injection. Thread safety is non-trivial.</div>
+    </div>
+    <div class="card">
+      <div class="ct">💡 When to use</div>
+      <div class="cb">When the system should be independent of how its objects are created. When object creation logic is complex, conditional, or costly. When families of products must be interchangeable.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  06 — STRUCTURAL & BEHAVIORAL PATTERNS
+══════════════════════════════════ -->
+<div class="slide" id="s6">
+  <div class="topbar">
+    <div class="tb-label">Design Patterns</div>
+    <div class="tb-num">06 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">05</div>
+    <div class="sec-body">
+      <div class="section-label">Gang of Four (GoF)</div>
+      <div class="section-title"><span class="ital oc">Structural</span> &amp; <span class="ital sc">Behavioral</span> Patterns</div>
+      <p class="lead" style="margin-top:10px;">Structural patterns compose objects into larger structures. Behavioral patterns define how objects communicate and distribute responsibility.</p>
+    </div>
+  </div>
+  <div class="twoc">
+    <div class="tc">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.18em;color:var(--orange);text-transform:uppercase;margin-bottom:6px;border-left:2px solid var(--orange);padding-left:8px;">Structural</div>
+      <div class="card o"><div class="ct">🔌 Adapter</div><div class="cb">Convert the interface of one class into another that clients expect. Enables classes with incompatible interfaces to work together.</div></div>
+      <div class="card o"><div class="ct">🎀 Decorator</div><div class="cb">Attach additional responsibilities to an object dynamically. More flexible than subclassing for extending behaviour without modifying the original class.</div></div>
+      <div class="card o"><div class="ct">🏛 Facade</div><div class="cb">Provide a simplified interface to a complex subsystem. Reduce coupling between clients and the internals of a subsystem.</div></div>
+      <div class="card o"><div class="ct">🌳 Composite</div><div class="cb">Compose objects into tree structures to represent part-whole hierarchies. Treat individual objects and compositions uniformly.</div></div>
+    </div>
+    <div class="tc">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.18em;color:var(--sage);text-transform:uppercase;margin-bottom:6px;border-left:2px solid var(--sage);padding-left:8px;">Behavioral</div>
+      <div class="card s"><div class="ct">👁 Observer</div><div class="cb">Define a one-to-many dependency so that when one object changes state, all dependents are notified. Foundation of event-driven programming and reactive frameworks.</div></div>
+      <div class="card s"><div class="ct">⚡ Strategy</div><div class="cb">Define a family of algorithms, encapsulate each one, and make them interchangeable. Lets the algorithm vary independently from clients that use it.</div></div>
+      <div class="card s"><div class="ct">📋 Command</div><div class="cb">Encapsulate a request as an object, enabling parameterisation, queuing, logging, and undo operations. Decouples invoker from receiver.</div></div>
+      <div class="card s"><div class="ct">🤝 Mediator</div><div class="cb">Define an object that encapsulates how a set of objects interact. Promotes loose coupling by preventing direct references between objects.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  07 — ARCHITECTURAL PATTERNS
+══════════════════════════════════ -->
+<div class="slide" id="s7">
+  <div class="topbar">
+    <div class="tb-label">Architecture</div>
+    <div class="tb-num">07 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">06</div>
+    <div class="sec-body">
+      <div class="section-label">Architectural Patterns</div>
+      <div class="section-title">Shaping the <span class="ital oc">whole system</span></div>
+      <p class="lead" style="margin-top:10px;">Architectural patterns are high-level strategies for organising an entire system. Unlike design patterns, they affect every team and every line of code.</p>
+    </div>
+  </div>
+  <div class="grid g3">
+    <div class="card o">
+      <div class="ct">🧱 Layered (N-Tier)</div>
+      <div class="cb">Presentation → Application → Domain → Infrastructure. Each layer only communicates with adjacent layers. Clear separation; risk of "lasagna code" when over-applied.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🔄 MVC / MVP / MVVM</div>
+      <div class="cb">Separate data (Model), visual display (View), and logic (Controller/Presenter/ViewModel). UI frameworks from Rails to React are built on these variants.</div>
+    </div>
+    <div class="card c">
+      <div class="ct">⬡ Hexagonal (Clean Architecture)</div>
+      <div class="cb">Business logic at the centre, independent of frameworks and I/O. Ports define interfaces; Adapters implement them. Infrastructure is a plug-in, not a foundation.</div>
+    </div>
+    <div class="card">
+      <div class="ct">⚡ Microservices</div>
+      <div class="cb">Small, autonomous services owning their data and deployed independently. High autonomy at the cost of distributed systems complexity: networks, consistency, observability.</div>
+    </div>
+    <div class="card s">
+      <div class="ct">📡 Event-Driven Architecture</div>
+      <div class="cb">Producers emit events; consumers react to them. Fully decoupled. Excellent for audit trails, integrations, and CQRS. Eventual consistency must be embraced, not fought.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🔁 CQRS + Event Sourcing</div>
+      <div class="cb">Command Query Responsibility Segregation separates write and read models. Event Sourcing stores state as an append-only log of events — enabling time travel and perfect auditability.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  08 — DOMAIN-DRIVEN DESIGN
+══════════════════════════════════ -->
+<div class="slide" id="s8">
+  <div class="topbar">
+    <div class="tb-label">Design Paradigm</div>
+    <div class="tb-num">08 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">07</div>
+    <div class="sec-body">
+      <div class="section-label">Eric Evans — 2003</div>
+      <div class="section-title">Domain-Driven <span class="ital cc">Design</span></div>
+      <p class="lead" style="margin-top:10px;">Tackle complexity in the heart of software by connecting implementation to an evolving model of the core business domain. The model and the code are one.</p>
+    </div>
+  </div>
+  <div class="twoc">
+    <div class="tc">
+      <div class="card o">
+        <div class="ct">📖 Ubiquitous Language</div>
+        <div class="cb">A shared vocabulary between developers and domain experts — spoken in meetings, written in code. When the language in the code matches the language of the business, communication errors vanish.</div>
+      </div>
+      <div class="card">
+        <div class="ct">🗺 Bounded Context</div>
+        <div class="cb">Explicit boundaries within which a model has a consistent, unambiguous meaning. The same word can mean different things in different contexts — and that's fine if boundaries are clear.</div>
+      </div>
+      <div class="card c">
+        <div class="ct">📍 Context Mapping</div>
+        <div class="cb">Anti-Corruption Layer · Shared Kernel · Customer/Supplier · Published Language · Open Host Service. The relationships between bounded contexts, made explicit and documented.</div>
+      </div>
+    </div>
+    <div class="tc">
+      <div class="card">
+        <div class="ct">🧩 Tactical Patterns</div>
+        <div class="cb">
+          <strong>Entity</strong> — has identity, mutable over time<br>
+          <strong>Value Object</strong> — defined by attributes, immutable<br>
+          <strong>Aggregate</strong> — consistency boundary, single root<br>
+          <strong>Domain Event</strong> — something that happened<br>
+          <strong>Repository</strong> — aggregate retrieval abstraction<br>
+          <strong>Domain Service</strong> — stateless business logic
+        </div>
+      </div>
+      <div class="card s">
+        <div class="ct">🌀 Event Storming</div>
+        <div class="cb">Collaborative modelling workshop. Domain experts and engineers co-discover domain events, commands, aggregates, and bounded context boundaries on a shared timeline. No UML required.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  09 — WATERFALL & STRUCTURED
+══════════════════════════════════ -->
+<div class="slide" id="s9">
+  <div class="topbar">
+    <div class="tb-label">Methodology</div>
+    <div class="tb-num">09 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">08</div>
+    <div class="sec-body">
+      <div class="section-label">Plan-Driven Methodologies</div>
+      <div class="section-title">Waterfall &amp; <span class="ital oc">Structured</span> Methods</div>
+      <p class="lead" style="margin-top:10px;">Sequential, document-driven approaches where each phase is completed before the next begins. Best when requirements are stable, well-understood, and change is costly.</p>
+    </div>
+  </div>
+  <div class="hsteps" style="margin-bottom:24px;">
+    <div class="hstep"><div class="hstep-n">1</div><div class="hstep-t">Requirements</div><div class="hstep-d">Complete specification before design begins. Signed-off documents as contracts.</div></div>
+    <div class="hstep"><div class="hstep-n">2</div><div class="hstep-t">System Design</div><div class="hstep-d">Architecture, data models, interfaces, and technology choices documented.</div></div>
+    <div class="hstep"><div class="hstep-n">3</div><div class="hstep-t">Implementation</div><div class="hstep-d">Code written to match design specs precisely. Minimal deviation permitted.</div></div>
+    <div class="hstep"><div class="hstep-n">4</div><div class="hstep-t">Verification</div><div class="hstep-d">Testing against requirements. Defects cause phase re-entry — expensive.</div></div>
+    <div class="hstep"><div class="hstep-n">5</div><div class="hstep-t">Maintenance</div><div class="hstep-d">Ongoing support, patching, and evolution after delivery.</div></div>
+  </div>
+  <div class="grid g3">
+    <div class="card o">
+      <div class="ct">✅ Waterfall Strengths</div>
+      <div class="cb">Clear milestones and deliverables. Easy to manage and audit. Well-suited to fixed-price contracts and regulated industries (aerospace, defence, medical).</div>
+    </div>
+    <div class="card b">
+      <div class="ct">⚠️ Waterfall Weaknesses</div>
+      <div class="cb">Late discovery of problems. Inflexible to change. Customers see nothing until the end. Integration surprises. Failure is usually late, large, and expensive.</div>
+    </div>
+    <div class="card">
+      <div class="ct">📐 Structured Analysis &amp; Design</div>
+      <div class="cb">Data Flow Diagrams (DFDs), Entity-Relationship Diagrams (ERDs), and structured design charts. Predecessors to modern UML. Still used in embedded and systems engineering.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  10 — AGILE MANIFESTO
+══════════════════════════════════ -->
+<div class="slide" id="s10">
+  <div class="topbar">
+    <div class="tb-label">Methodology</div>
+    <div class="tb-num">10 / 25</div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;width:100%;max-width:960px;gap:28px;">
+    <div style="text-align:center;">
+      <div class="overline">Utah, February 2001</div>
+      <div class="section-title" style="font-size:clamp(2rem,4vw,3.2rem);text-align:center;">The Agile <span class="ital oc">Manifesto</span></div>
+    </div>
+    <div class="bq">
+      <p>"Individuals and interactions over processes and tools. Working software over comprehensive documentation. Customer collaboration over contract negotiation. Responding to change over following a plan."</p>
+      <cite>— 17 Signatories of the Agile Manifesto, Snowbird, Utah</cite>
+    </div>
+    <div class="grid g4" style="margin-top:4px;">
+      <div class="card" style="text-align:center;padding:16px;">
+        <div style="font-size:1.6rem;margin-bottom:8px;">👥</div>
+        <div class="ct">People First</div>
+        <div class="cb" style="font-size:.72rem;">Individuals over processes and tools</div>
+      </div>
+      <div class="card o" style="text-align:center;padding:16px;">
+        <div style="font-size:1.6rem;margin-bottom:8px;">🚀</div>
+        <div class="ct">Working Software</div>
+        <div class="cb" style="font-size:.72rem;">Over comprehensive docs</div>
+      </div>
+      <div class="card" style="text-align:center;padding:16px;">
+        <div style="font-size:1.6rem;margin-bottom:8px;">🤝</div>
+        <div class="ct">Collaboration</div>
+        <div class="cb" style="font-size:.72rem;">Over contract negotiation</div>
+      </div>
+      <div class="card c" style="text-align:center;padding:16px;">
+        <div style="font-size:1.6rem;margin-bottom:8px;">🔄</div>
+        <div class="ct">Embrace Change</div>
+        <div class="cb" style="font-size:.72rem;">Over following a plan</div>
+      </div>
+    </div>
+    <div style="font-family:'Playfair Display',serif;font-style:italic;color:var(--muted);text-align:center;font-size:.9rem;">
+      "That is, while there is value in the items on the right, we value the items on the left more."
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  11 — SCRUM
+══════════════════════════════════ -->
+<div class="slide" id="s11">
+  <div class="topbar">
+    <div class="tb-label">Agile Framework</div>
+    <div class="tb-num">11 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">09</div>
+    <div class="sec-body">
+      <div class="section-label">Agile Framework</div>
+      <div class="section-title">Scrum — <span class="ital oc">Inspect &amp; Adapt</span></div>
+      <p class="lead" style="margin-top:10px;">The world's most widely adopted Agile framework. Organises work into time-boxed Sprints with clear roles, events, and artefacts — optimised for learning under uncertainty.</p>
+    </div>
+  </div>
+  <div class="grid g3">
+    <div class="card fill-o">
+      <div class="ct">👑 Product Owner</div>
+      <div class="cb">Owns the product backlog and its priority. Single voice of the customer. Maximises value delivered. Accountable for the product — not the team.</div>
+    </div>
+    <div class="card fill-c">
+      <div class="ct">🧭 Scrum Master</div>
+      <div class="cb">Servant-leader. Coaches the team on Scrum. Removes impediments. Protects the team. Does not assign tasks — enables self-organisation.</div>
+    </div>
+    <div class="card fill-s">
+      <div class="ct">⚙️ Dev Team (3–9)</div>
+      <div class="cb">Cross-functional, self-organising. Collectively owns the Sprint goal. No titles, no sub-teams. Jointly accountable for the increment.</div>
+    </div>
+    <div class="card o">
+      <div class="ct">📋 Artefacts</div>
+      <div class="cb"><strong>Product Backlog</strong> — ordered list of everything the product might need.<br><strong>Sprint Backlog</strong> — items selected for this Sprint + plan.<br><strong>Increment</strong> — usable, potentially releasable result.</div>
+    </div>
+    <div class="card c">
+      <div class="ct">📅 Sprint Events</div>
+      <div class="cb"><strong>Sprint Planning</strong> — set the goal, select items.<br><strong>Daily Scrum</strong> — 15 min sync. Inspect progress.<br><strong>Sprint Review</strong> — demo to stakeholders.<br><strong>Retrospective</strong> — improve the process.</div>
+    </div>
+    <div class="card">
+      <div class="ct">⏱ The Sprint</div>
+      <div class="cb">Fixed 1–4 week iteration. Once started, scope is locked. Produces a Done increment. The heartbeat of the team — rhythm creates predictability.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  12 — KANBAN
+══════════════════════════════════ -->
+<div class="slide" id="s12">
+  <div class="topbar">
+    <div class="tb-label">Agile Method</div>
+    <div class="tb-num">12 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">10</div>
+    <div class="sec-body">
+      <div class="section-label">Flow-Based Method</div>
+      <div class="section-title">Kanban — <span class="ital sc">Visualise &amp; Flow</span></div>
+      <p class="lead" style="margin-top:10px;">A method for managing knowledge work with an emphasis on just-in-time delivery and continuous flow — without overloading team members. Evolutionary, not revolutionary.</p>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-bottom:16px;">
+    <div class="card s">
+      <div class="ct">👁 Visualise Work</div>
+      <div class="cb">Make all work visible on a board. Columns represent workflow states. Cards represent work items. Invisible work cannot be managed.</div>
+    </div>
+    <div class="card s">
+      <div class="ct">🔢 Limit WIP</div>
+      <div class="cb">Work-In-Progress limits per column expose bottlenecks. When a stage is full, the team swarms on it rather than starting new work. Stop starting; start finishing.</div>
+    </div>
+    <div class="card s">
+      <div class="ct">📊 Manage Flow</div>
+      <div class="cb">Measure and optimise the speed and smoothness of work moving through the system. Cycle time, throughput, and cumulative flow diagrams are key metrics.</div>
+    </div>
+    <div class="card s">
+      <div class="ct">🔄 Continuous Improvement</div>
+      <div class="cb">Use cadences (replenishment, delivery, retrospective) to inspect and improve the system collaboratively. Kanban is a lens — not a process.</div>
+    </div>
+  </div>
+  <div class="versus" style="border-radius:8px;">
+    <div class="vs-col">
+      <div class="vs-head oc">Scrum</div>
+      <div class="vs-item"><span class="vs-bullet">→</span>Fixed-length Sprints (1–4 weeks)</div>
+      <div class="vs-item"><span class="vs-bullet">→</span>Sprint-based velocity measurement</div>
+      <div class="vs-item"><span class="vs-bullet">→</span>Prescribed roles (PO, SM, Dev Team)</div>
+      <div class="vs-item"><span class="vs-bullet">→</span>Commitments reset each Sprint</div>
+    </div>
+    <div class="vs-col">
+      <div class="vs-head cc">Kanban</div>
+      <div class="vs-item"><span class="vs-bullet">→</span>Continuous flow — no iterations required</div>
+      <div class="vs-item"><span class="vs-bullet">→</span>Cycle time &amp; throughput as metrics</div>
+      <div class="vs-item"><span class="vs-bullet">→</span>No prescribed roles — evolve existing ones</div>
+      <div class="vs-item"><span class="vs-bullet">→</span>WIP limits drive behaviour change</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  13 — EXTREME PROGRAMMING (XP)
+══════════════════════════════════ -->
+<div class="slide" id="s13">
+  <div class="topbar">
+    <div class="tb-label">Agile Methodology</div>
+    <div class="tb-num">13 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">11</div>
+    <div class="sec-body">
+      <div class="section-label">Kent Beck — 1999</div>
+      <div class="section-title">Extreme <span class="ital oc">Programming</span> (XP)</div>
+      <p class="lead" style="margin-top:10px;">XP takes good engineering practices and turns every dial to eleven. If code review is good, do it continuously (pair programming). If testing is good, test everything first (TDD).</p>
+    </div>
+  </div>
+  <div class="grid g3">
+    <div class="card o">
+      <div class="ct">👫 Pair Programming</div>
+      <div class="cb">Two developers, one keyboard. Driver writes code; navigator reviews in real time. Higher quality, knowledge sharing, and collective code ownership. No siloed experts.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🔴 Test-Driven Development</div>
+      <div class="cb">Write a failing test first. Write the minimum code to pass it. Refactor. Red → Green → Refactor. Tests become the specification. Courage to change is born from test coverage.</div>
+    </div>
+    <div class="card c">
+      <div class="ct">🔁 Continuous Integration</div>
+      <div class="cb">Integrate and test code multiple times a day. Eliminate integration risk through frequency. The longer code sits in branches, the harder integration becomes.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🔄 Refactoring</div>
+      <div class="cb">Continuously improve code structure without changing behaviour. Technical debt is paid incrementally, not in one painful rewrite. Safe because tests exist.</div>
+    </div>
+    <div class="card s">
+      <div class="ct">🧱 Simple Design</div>
+      <div class="cb">The simplest design that passes all tests and expresses intent clearly. No speculative complexity. YAGNI: You Aren't Gonna Need It. Design for today's requirements.</div>
+    </div>
+    <div class="card">
+      <div class="ct">👤 On-Site Customer</div>
+      <div class="cb">A real customer representative available full time to answer questions, write acceptance tests, and prioritise. Eliminates the requirement telephone game.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  14 — LEAN SOFTWARE DEVELOPMENT
+══════════════════════════════════ -->
+<div class="slide" id="s14">
+  <div class="topbar">
+    <div class="tb-label">Methodology</div>
+    <div class="tb-num">14 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">12</div>
+    <div class="sec-body">
+      <div class="section-label">Poppendieck — 2003</div>
+      <div class="section-title">Lean Software <span class="ital sc">Development</span></div>
+      <p class="lead" style="margin-top:10px;">Adapted from Toyota's production system (TPS). Seven principles for eliminating everything that does not add value to the customer — applied to software.</p>
+    </div>
+  </div>
+  <div class="layers">
+    <div class="layer">
+      <div class="layer-badge" style="background:rgba(232,75,0,.1);color:var(--orange);">Principle 1</div>
+      <div class="layer-title">Eliminate Waste</div>
+      <div class="layer-desc">Remove anything that doesn't add customer value: unnecessary features, waiting time, defects, hand-offs, over-processing, unused inventory of code.</div>
+    </div>
+    <div class="layer">
+      <div class="layer-badge" style="background:rgba(24,69,200,.1);color:var(--cobalt);">Principle 2</div>
+      <div class="layer-title">Amplify Learning</div>
+      <div class="layer-desc">Short feedback cycles, experiments, code reviews, and retrospectives. Decisions are deferred until learning makes them easier — not rushed to fill calendars.</div>
+    </div>
+    <div class="layer">
+      <div class="layer-badge" style="background:rgba(36,112,90,.1);color:var(--sage);">Principle 3</div>
+      <div class="layer-title">Decide as Late as Possible</div>
+      <div class="layer-desc">Defer irreversible decisions until the last responsible moment — when you have the most information. Options thinking over premature commitment.</div>
+    </div>
+    <div class="layer">
+      <div class="layer-badge" style="background:rgba(232,75,0,.1);color:var(--orange);">Principle 4</div>
+      <div class="layer-title">Deliver as Fast as Possible</div>
+      <div class="layer-desc">Shorten cycle time. Value delayed is value lost. Speed enables faster learning. Small batch sizes and continuous flow beat large infrequent releases.</div>
+    </div>
+    <div class="layer">
+      <div class="layer-badge" style="background:rgba(24,69,200,.1);color:var(--cobalt);">Principle 5–7</div>
+      <div class="layer-title">Empower the Team · Build Integrity In · See the Whole</div>
+      <div class="layer-desc">Push decisions to those closest to the work. Quality is built in, not inspected in. Optimise the value stream, not individual steps.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  15 — REQUIREMENTS ENGINEERING
+══════════════════════════════════ -->
+<div class="slide" id="s15">
+  <div class="topbar">
+    <div class="tb-label">Foundation</div>
+    <div class="tb-num">15 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">13</div>
+    <div class="sec-body">
+      <div class="section-label">Requirements Engineering</div>
+      <div class="section-title">Understanding <span class="ital oc">what</span> to build</div>
+      <p class="lead" style="margin-top:10px;">The most expensive bugs are found in production. The second most expensive are in code. The cheapest to fix are in requirements — if you catch them there. Get the what right before the how.</p>
+    </div>
+  </div>
+  <div class="twoc">
+    <div class="tc">
+      <div class="card o">
+        <div class="ct">📋 Types of Requirements</div>
+        <div class="cb">
+          <strong>Functional</strong> — what the system shall do (features, behaviours)<br>
+          <strong>Non-Functional</strong> — how well it does it (performance, security, scalability, usability, reliability)<br>
+          <strong>Constraints</strong> — technology, regulatory, budget limits
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">🎯 User Stories (Agile)</div>
+        <div class="cb"><em>"As a [role], I want to [action] so that [benefit]."</em><br><br>Acceptance criteria make stories testable. Behaviour-Driven Development (BDD): <strong>Given / When / Then</strong> format maps directly to executable tests.</div>
+      </div>
+      <div class="card c">
+        <div class="ct">📐 Use Cases (UML)</div>
+        <div class="cb">Actor-centric scenarios describing system interactions. Include/Extend relationships. Use Case Diagrams give stakeholders a visual overview. Detailed flows in supporting text.</div>
+      </div>
+    </div>
+    <div class="tc">
+      <div class="card">
+        <div class="ct">🔍 Elicitation Techniques</div>
+        <div class="cb">Interviews · Workshops · Prototyping · Observation (ethnography) · Document analysis · Focus groups · Surveys · Story mapping · Event storming</div>
+      </div>
+      <div class="card s">
+        <div class="ct">✅ INVEST Criteria (Good Stories)</div>
+        <div class="cb"><strong>I</strong>ndependent · <strong>N</strong>egotiable · <strong>V</strong>aluable · <strong>E</strong>stimable · <strong>S</strong>mall · <strong>T</strong>estable<br><br>A story failing INVEST is a story that will cause problems in delivery.</div>
+      </div>
+      <div class="card">
+        <div class="ct">⚠️ Requirements Smells</div>
+        <div class="cb">Ambiguity · Incompleteness · Inconsistency · Gold-plating (building beyond what was asked) · Missing NFRs · Requirement-as-solution disguised as requirement</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  16 — UML & MODELLING
+══════════════════════════════════ -->
+<div class="slide" id="s16">
+  <div class="topbar">
+    <div class="tb-label">Modelling</div>
+    <div class="tb-num">16 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">14</div>
+    <div class="sec-body">
+      <div class="section-label">Unified Modelling Language</div>
+      <div class="section-title">UML — <span class="ital cc">Drawing the system</span></div>
+      <p class="lead" style="margin-top:10px;">UML provides a standardised visual notation for software artefacts. Use it to think, communicate, and document — not to generate code from diagrams.</p>
+    </div>
+  </div>
+  <div class="twoc">
+    <div class="tc">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.18em;color:var(--orange);text-transform:uppercase;margin-bottom:4px;border-left:2px solid var(--orange);padding-left:8px;">Structural Diagrams</div>
+      <div class="card"><div class="ct">📦 Class Diagram</div><div class="cb">Classes, attributes, methods, and their relationships (association, aggregation, composition, inheritance). The most common UML diagram.</div></div>
+      <div class="card"><div class="ct">🗂 Component Diagram</div><div class="cb">High-level structure showing components (subsystems) and their interfaces. Ideal for communicating architecture to non-developers.</div></div>
+      <div class="card"><div class="ct">🗄 Deployment Diagram</div><div class="cb">Physical infrastructure: nodes, servers, containers, and how artefacts are distributed across them. Critical for ops and DevOps.</div></div>
+    </div>
+    <div class="tc">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.18em;color:var(--cobalt);text-transform:uppercase;margin-bottom:4px;border-left:2px solid var(--cobalt);padding-left:8px;">Behavioural Diagrams</div>
+      <div class="card c"><div class="ct">🔁 Sequence Diagram</div><div class="cb">Shows how objects interact over time via messages. Excellent for documenting API calls, async flows, and complex protocols.</div></div>
+      <div class="card c"><div class="ct">📊 State Machine Diagram</div><div class="cb">States, transitions, guards, and actions for a single object. Essential for orders, payments, workflows, and anything lifecycle-driven.</div></div>
+      <div class="card c"><div class="ct">🌀 Activity Diagram</div><div class="cb">Flowchart-like representation of workflows. Supports parallel flows, decision points, and swimlanes for actor responsibility.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  17 — TEST-DRIVEN DESIGN
+══════════════════════════════════ -->
+<div class="slide" id="s17">
+  <div class="topbar">
+    <div class="tb-label">Design Practice</div>
+    <div class="tb-num">17 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">15</div>
+    <div class="sec-body">
+      <div class="section-label">Quality by Design</div>
+      <div class="section-title">Test-Driven <span class="ital sc">Development</span> &amp; BDD</div>
+      <p class="lead" style="margin-top:10px;">Tests written before code are design tools, not just quality tools. The pain of testing hard-to-test code is immediate feedback that the design is wrong.</p>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-bottom:16px;">
+    <div class="card fill-o">
+      <div class="ct">🔴 Red — Write a Failing Test</div>
+      <div class="cb">Write the simplest test that expresses the next desired behaviour. It fails because the code doesn't exist yet. Commit to the interface before the implementation.</div>
+    </div>
+    <div class="card fill-s">
+      <div class="ct">🟢 Green — Make It Pass</div>
+      <div class="cb">Write the minimum production code to make the test pass. Do not write more. Resist the urge to generalise prematurely. Ugly is OK — for now.</div>
+    </div>
+    <div class="card fill-c">
+      <div class="ct">🔵 Refactor — Clean It Up</div>
+      <div class="cb">With tests green, improve the code's structure without changing behaviour. Remove duplication. Express intent clearly. Tests give the courage to change.</div>
+    </div>
+  </div>
+  <div class="code">
+    <span class="cm">// BDD — Behaviour-Driven Development: Given / When / Then</span><br>
+    <span class="fn">describe</span>(<span class="st">'ShoppingCart'</span>, () => {<br>
+    &nbsp;&nbsp;<span class="fn">it</span>(<span class="st">'applies a 10% discount when total exceeds £100'</span>, () => {<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="cm">// Given — a cart with items totalling £120</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">const</span> <span class="nm">cart</span> = <span class="kw">new</span> <span class="tp">ShoppingCart</span>([{ price: <span class="nm">120</span>, qty: <span class="nm">1</span> }]);<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="cm">// When — we calculate the total with discounts applied</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">const</span> <span class="nm">total</span> = <span class="nm">cart</span>.<span class="fn">calculateTotal</span>();<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="cm">// Then — the total should reflect the 10% discount</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">expect</span>(<span class="nm">total</span>).<span class="fn">toBe</span>(<span class="nm">108</span>);&nbsp;&nbsp;<span class="cm">// 120 × 0.90 = 108</span><br>
+    &nbsp;&nbsp;});<br>
+    });
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  18 — REFACTORING & TECHNICAL DEBT
+══════════════════════════════════ -->
+<div class="slide" id="s18">
+  <div class="topbar">
+    <div class="tb-label">Craft</div>
+    <div class="tb-num">18 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">16</div>
+    <div class="sec-body">
+      <div class="section-label">Code Quality</div>
+      <div class="section-title">Refactoring &amp; <span class="ital b">Technical Debt</span></div>
+      <p class="lead" style="margin-top:10px;">Refactoring is the controlled improvement of code structure without changing external behaviour. Technical debt is the interest paid on every shortcut not yet repaid.</p>
+    </div>
+  </div>
+  <div class="twoc">
+    <div class="tc">
+      <div class="card o">
+        <div class="ct">🦨 Code Smells</div>
+        <div class="cb">
+          <strong>Long Method</strong> · <strong>God Class</strong> · <strong>Feature Envy</strong><br>
+          <strong>Data Clumps</strong> · <strong>Primitive Obsession</strong><br>
+          <strong>Shotgun Surgery</strong> · <strong>Divergent Change</strong><br>
+          <strong>Dead Code</strong> · <strong>Speculative Generality</strong><br>
+          <strong>Middle Man</strong> · <strong>Inappropriate Intimacy</strong>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">🛠 Refactoring Catalogue</div>
+        <div class="cb">Extract Method / Class · Rename Variable · Move Field · Replace Conditional with Polymorphism · Introduce Parameter Object · Decompose Conditional · Inline Temp</div>
+      </div>
+    </div>
+    <div class="tc">
+      <div class="card b">
+        <div class="ct">💸 Technical Debt Quadrant</div>
+        <div class="cb">
+          <strong>Reckless + Deliberate</strong> — "We don't have time to design"<br>
+          <strong>Prudent + Deliberate</strong> — "Ship now, refactor later"<br>
+          <strong>Reckless + Inadvertent</strong> — "What's layering?"<br>
+          <strong>Prudent + Inadvertent</strong> — "Now we know how we should have done it"
+          <br><br><em style="color:var(--muted);">— Martin Fowler's Technical Debt Quadrant</em>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">📊 Measuring Debt</div>
+        <div class="cb">Cyclomatic Complexity · Cognitive Complexity · Duplicate code % · Test coverage gaps · SQALE (SonarQube) technical debt ratio · Time to understand / Time to change metrics</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  19 — CONTINUOUS DELIVERY
+══════════════════════════════════ -->
+<div class="slide" id="s19">
+  <div class="topbar">
+    <div class="tb-label">DevOps Practice</div>
+    <div class="tb-num">19 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">17</div>
+    <div class="sec-body">
+      <div class="section-label">Jez Humble &amp; Dave Farley — 2010</div>
+      <div class="section-title">Continuous <span class="ital oc">Delivery</span> &amp; Deployment</div>
+      <p class="lead" style="margin-top:10px;">The practice of keeping software in a releasable state at all times — and releasing it as often as business decisions require. The pipeline is the product.</p>
+    </div>
+  </div>
+  <div class="hsteps" style="margin-bottom:22px;">
+    <div class="hstep"><div class="hstep-n">1</div><div class="hstep-t">Commit</div><div class="hstep-d">Code pushed. Triggers automated pipeline immediately.</div></div>
+    <div class="hstep"><div class="hstep-n">2</div><div class="hstep-t">Build</div><div class="hstep-d">Compile, lint, static analysis. Fast failure is the goal.</div></div>
+    <div class="hstep"><div class="hstep-n">3</div><div class="hstep-t">Unit Test</div><div class="hstep-d">Thousands of tests in seconds. Coverage gates enforced.</div></div>
+    <div class="hstep"><div class="hstep-n">4</div><div class="hstep-t">Integration</div><div class="hstep-d">Deploy to staging. Run API and integration tests.</div></div>
+    <div class="hstep"><div class="hstep-n">5</div><div class="hstep-t">Acceptance</div><div class="hstep-d">BDD acceptance tests verify business behaviour.</div></div>
+    <div class="hstep"><div class="hstep-n">6</div><div class="hstep-t">Release</div><div class="hstep-d">CD: manual approval gate. CI/CD: fully automated.</div></div>
+  </div>
+  <div class="grid g3">
+    <div class="card o">
+      <div class="ct">🎯 Four Key Metrics (DORA)</div>
+      <div class="cb"><strong>Deployment Frequency</strong> — how often you ship<br><strong>Lead Time</strong> — commit to production<br><strong>MTTR</strong> — mean time to restore<br><strong>Change Failure Rate</strong> — % releases causing issues</div>
+    </div>
+    <div class="card c">
+      <div class="ct">🔵 Deployment Patterns</div>
+      <div class="cb"><strong>Blue/Green</strong> — instant switch, zero downtime<br><strong>Canary</strong> — gradual traffic shift<br><strong>Feature Flags</strong> — decouple deploy from release<br><strong>Rolling</strong> — instance-by-instance replacement</div>
+    </div>
+    <div class="card">
+      <div class="ct">🏗 Infrastructure as Code</div>
+      <div class="cb">Terraform, Pulumi, CloudFormation. Treat infrastructure as software — version it, test it, review it. Reproducible environments eliminate "works on my machine."</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  20 — FORMAL METHODS
+══════════════════════════════════ -->
+<div class="slide" id="s20">
+  <div class="topbar">
+    <div class="tb-label">Rigorous Design</div>
+    <div class="tb-num">20 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">18</div>
+    <div class="sec-body">
+      <div class="section-label">Mathematical Foundations</div>
+      <div class="section-title">Formal <span class="ital cc">Methods</span></div>
+      <p class="lead" style="margin-top:10px;">Mathematically-based techniques for the specification, development, and verification of software. Used when correctness is non-negotiable: avionics, medical devices, railway signalling, cryptography.</p>
+    </div>
+  </div>
+  <div class="grid g3">
+    <div class="card c">
+      <div class="ct">📐 Formal Specification</div>
+      <div class="cb">Precise, unambiguous descriptions of system behaviour using mathematical notation. Eliminates the natural language ambiguity that causes costly misunderstandings. Z, VDM, Alloy, TLA+.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🔍 Model Checking</div>
+      <div class="cb">Automated verification that a system model satisfies a formal property by exhaustive state-space exploration. SPIN, NuSMV, TLC. Finds subtle concurrency bugs invisible to testing.</div>
+    </div>
+    <div class="card">
+      <div class="ct">📝 Theorem Proving</div>
+      <div class="cb">Constructing machine-checked mathematical proofs of correctness. Coq, Isabelle, Lean, Agda. Used for verified operating systems (seL4), compilers (CompCert), and cryptographic protocols.</div>
+    </div>
+    <div class="card o">
+      <div class="ct">📋 Design by Contract</div>
+      <div class="cb">Bertrand Meyer's approach: every function has <strong>preconditions</strong> (caller's obligations), <strong>postconditions</strong> (function's guarantees), and <strong>invariants</strong> (always-true properties). Eiffel, Dafny, Ada SPARK.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🔐 Verified Security</div>
+      <div class="cb">TLS, SSH, and signal protocol designs verified using ProVerif and Tamarin. Prevents entire classes of cryptographic vulnerabilities through mathematical proof rather than testing.</div>
+    </div>
+    <div class="card">
+      <div class="ct">⚖️ When to Apply</div>
+      <div class="cb">When cost of failure is catastrophic (lives, infrastructure). When the specification is complex and subtle. When regulatory certification requires proof of correctness. Not for typical web apps.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  21 — COUPLING & COHESION IN DEPTH
+══════════════════════════════════ -->
+<div class="slide" id="s21">
+  <div class="topbar">
+    <div class="tb-label">Design Quality</div>
+    <div class="tb-num">21 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">19</div>
+    <div class="sec-body">
+      <div class="section-label">Module Design</div>
+      <div class="section-title">Coupling, Cohesion &amp; <span class="ital oc">Connascence</span></div>
+      <p class="lead" style="margin-top:10px;">Two modules are coupled when a change in one may require a change in the other. Minimising coupling and maximising cohesion is the central goal of good design.</p>
+    </div>
+  </div>
+  <div class="twoc">
+    <div class="tc">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.18em;color:var(--blush);text-transform:uppercase;margin-bottom:4px;border-left:2px solid var(--blush);padding-left:8px;">Coupling Types (worst → best)</div>
+      <div class="card b"><div class="ct">⛓ Content Coupling</div><div class="cb">Module directly accesses or modifies another's internals. The worst. Changing internals breaks callers instantly.</div></div>
+      <div class="card b"><div class="ct">📢 Common Coupling</div><div class="cb">Modules share global state. A change by any module affects all others. Unpredictable side effects.</div></div>
+      <div class="card b"><div class="ct">🔧 Control Coupling</div><div class="cb">One module passes a flag that controls another's behaviour. The caller knows too much about the callee's logic.</div></div>
+      <div class="card s"><div class="ct">✅ Data Coupling</div><div class="cb">Modules communicate only through simple, minimal parameters. Each module knows nothing about the other's implementation. The ideal.</div></div>
+    </div>
+    <div class="tc">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.18em;color:var(--sage);text-transform:uppercase;margin-bottom:4px;border-left:2px solid var(--sage);padding-left:8px;">Cohesion Types (worst → best)</div>
+      <div class="card"><div class="ct">🎲 Coincidental</div><div class="cb">Elements grouped arbitrarily — the "miscellaneous" module. No logical relationship at all. Maximum confusion.</div></div>
+      <div class="card"><div class="ct">🔀 Logical</div><div class="cb">Elements perform similar types of operations (all I/O in one place). Still mixed concerns — a switch/if to choose which to use is a smell.</div></div>
+      <div class="card o"><div class="ct">🎯 Functional Cohesion</div><div class="cb">Every element contributes to a single, well-defined task. The module does exactly one thing. Maximum understandability, testability, and reuse.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  22 — MICROSERVICES DESIGN
+══════════════════════════════════ -->
+<div class="slide" id="s22">
+  <div class="topbar">
+    <div class="tb-label">Modern Architecture</div>
+    <div class="tb-num">22 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">20</div>
+    <div class="sec-body">
+      <div class="section-label">Distributed Systems Design</div>
+      <div class="section-title">Microservices <span class="ital oc">Design Patterns</span></div>
+      <p class="lead" style="margin-top:10px;">Microservices introduce distributed systems complexity. Specific design patterns have emerged to manage this complexity at scale.</p>
+    </div>
+  </div>
+  <div class="grid g3">
+    <div class="card o">
+      <div class="ct">🚪 API Gateway</div>
+      <div class="cb">Single entry point for all clients. Handles routing, auth, rate limiting, SSL termination, and request aggregation. Simplifies client-side integration. Kong, AWS API Gateway, Nginx.</div>
+    </div>
+    <div class="card c">
+      <div class="ct">🔌 Circuit Breaker</div>
+      <div class="cb">When a service repeatedly fails, the circuit "opens" — failing fast without waiting for timeout. Prevents cascade failures. States: Closed → Open → Half-Open. Netflix Hystrix, Resilience4j.</div>
+    </div>
+    <div class="card s">
+      <div class="ct">📦 Saga Pattern</div>
+      <div class="cb">Manage distributed transactions across services without 2PC. Choreography (events) or Orchestration (coordinator) styles. Each step has a compensating transaction for rollback.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🔍 Service Mesh</div>
+      <div class="cb">Infrastructure layer handling service-to-service communication: mTLS, retries, load balancing, tracing. Sidecar proxy (Envoy) per service. Istio, Linkerd. Moves concerns out of app code.</div>
+    </div>
+    <div class="card">
+      <div class="ct">🏪 Backends for Frontends (BFF)</div>
+      <div class="cb">A dedicated backend per client type (mobile, web, TV). Each BFF aggregates calls and shapes responses specifically for its client. Reduces over-fetching and client-side orchestration.</div>
+    </div>
+    <div class="card fill-o">
+      <div class="ct">🗃 Database per Service</div>
+      <div class="cb">Each microservice owns its data store — schema, technology, and all. No shared database tables. Ensures loose coupling and independent deployability. Requires eventual consistency strategy.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  23 — REACTIVE & EVENT-DRIVEN
+══════════════════════════════════ -->
+<div class="slide" id="s23">
+  <div class="topbar">
+    <div class="tb-label">Paradigm</div>
+    <div class="tb-num">23 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">21</div>
+    <div class="sec-body">
+      <div class="section-label">Reactive Systems</div>
+      <div class="section-title">Reactive &amp; <span class="ital cc">Event-Driven</span> Design</div>
+      <p class="lead" style="margin-top:10px;">Modern systems must be responsive, resilient, elastic, and message-driven. The Reactive Manifesto (2013) codified the properties of systems built to thrive under load and failure.</p>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-bottom:16px;">
+    <div class="card o"><div class="ct">⚡ Responsive</div><div class="cb">Consistent, rapid response times. Latency bounds established and honoured.</div></div>
+    <div class="card c"><div class="ct">🛡 Resilient</div><div class="cb">Failure is contained, isolated, and delegated. The system stays responsive despite faults.</div></div>
+    <div class="card s"><div class="ct">📈 Elastic</div><div class="cb">Scales up and down under varying load. No contention points. No bottlenecks.</div></div>
+    <div class="card"><div class="ct">📨 Message-Driven</div><div class="cb">Async, non-blocking message passing. Location transparency. Back-pressure prevents overwhelm.</div></div>
+  </div>
+  <div class="twoc">
+    <div class="tc">
+      <div class="card">
+        <div class="ct">🔁 Reactive Streams</div>
+        <div class="cb">Standardised spec for async stream processing with non-blocking back-pressure. Implemented by RxJava, Project Reactor (Spring), Akka Streams, JavaScript RxJS. Declarative data flow pipelines.</div>
+      </div>
+    </div>
+    <div class="tc">
+      <div class="card c">
+        <div class="ct">📡 Event-Driven Patterns</div>
+        <div class="cb"><strong>Event Notification</strong> — publish facts, let consumers decide.<br><strong>Event-Carried State Transfer</strong> — embed state in events.<br><strong>Event Sourcing</strong> — events as the system of record.<br><strong>CQRS</strong> — separate read and write models.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  24 — MEASURING DESIGN QUALITY
+══════════════════════════════════ -->
+<div class="slide" id="s24">
+  <div class="topbar">
+    <div class="tb-label">Measurement</div>
+    <div class="tb-num">24 / 25</div>
+  </div>
+  <div class="sec-hd">
+    <div class="sec-n">22</div>
+    <div class="sec-body">
+      <div class="section-label">Design Metrics</div>
+      <div class="section-title">Measuring <span class="ital sc">Design Quality</span></div>
+      <p class="lead" style="margin-top:10px;">Good design can be measured — not perfectly, but meaningfully. Metrics reveal where complexity hides and where effort should focus.</p>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-bottom:20px;">
+    <div class="stat"><div class="sn">≤10</div><div class="sl">Cyclomatic complexity per function — above this, testing becomes impractical</div></div>
+    <div class="stat"><div class="sn">80%</div><div class="sl">Code coverage threshold commonly targeted — necessary but not sufficient</div></div>
+    <div class="stat"><div class="sn">≤5</div><div class="sl">Coupling Between Objects (CBO) — fewer inter-class dependencies = better</div></div>
+    <div class="stat"><div class="sn">1</div><div class="sl">Responsibility per class — the Single Responsibility Principle, quantified</div></div>
+  </div>
+  <div class="pills">
+    <div class="pill">Cyclomatic Complexity</div>
+    <div class="pill">Cognitive Complexity</div>
+    <div class="pill">Lines of Code (LOC)</div>
+    <div class="pill">Fan-in / Fan-out</div>
+    <div class="pill">Afferent / Efferent Coupling</div>
+    <div class="pill">Instability (I = Ce / Ca+Ce)</div>
+    <div class="pill">Abstractness</div>
+    <div class="pill">Distance from Main Sequence</div>
+    <div class="pill">LCOM (Lack of Cohesion)</div>
+    <div class="pill">Depth of Inheritance Tree</div>
+    <div class="pill">Technical Debt Ratio</div>
+    <div class="pill">Code Churn</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  25 — CLOSING
+══════════════════════════════════ -->
+<div class="slide" id="s25">
+  <div class="topbar">
+    <div class="tb-label">Software Design &amp; Methodologies</div>
+    <div class="tb-num">25 / 25</div>
+  </div>
+  <div class="deco-lines">
+    <span style="top:0;left:68px;width:1px;height:100%;"></span>
+    <span style="top:0;right:68px;width:1px;height:100%;"></span>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;max-width:960px;width:100%;gap:24px;">
+    <div style="text-align:center;">
+      <div class="overline">Summary</div>
+      <div class="hero-title" style="font-size:clamp(2.2rem,4.5vw,4rem);text-align:center;">
+        The Designer's <span class="ital">Creed</span>
+      </div>
+    </div>
+    <div class="rule-thick" style="margin:0 auto;"></div>
+    <div class="pills" style="margin-bottom:4px;">
+      <div class="pill">Design Principles</div>
+      <div class="pill">SOLID</div>
+      <div class="pill">GoF Patterns</div>
+      <div class="pill">Architecture Styles</div>
+      <div class="pill">DDD</div>
+      <div class="pill">Waterfall</div>
+      <div class="pill">Agile Manifesto</div>
+      <div class="pill">Scrum</div>
+      <div class="pill">Kanban</div>
+      <div class="pill">XP</div>
+      <div class="pill">Lean</div>
+      <div class="pill">Requirements Engineering</div>
+      <div class="pill">UML</div>
+      <div class="pill">TDD &amp; BDD</div>
+      <div class="pill">Refactoring</div>
+      <div class="pill">Continuous Delivery</div>
+      <div class="pill">Formal Methods</div>
+      <div class="pill">Coupling &amp; Cohesion</div>
+      <div class="pill">Microservices Patterns</div>
+      <div class="pill">Reactive Design</div>
+      <div class="pill">Design Metrics</div>
+    </div>
+    <div class="bq" style="max-width:820px;">
+      <p>"The goal of software architecture is to minimise the human resources required to build and maintain the required system."</p>
+      <cite>— ROBERT C. MARTIN, Clean Architecture (2017)</cite>
+    </div>
+    <div style="font-family:'Playfair Display',serif;font-style:italic;color:var(--muted);text-align:center;font-size:.92rem;max-width:640px;">
+      Good design is not about following rules. It is about understanding trade-offs deeply enough to break them wisely.
+    </div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- Navigation -->
+<div class="nav">
+  <button class="nbtn" onclick="go(-1)">←</button>
+  <div class="ndots" id="dots"></div>
+  <button class="nbtn" onclick="go(1)">→</button>
+</div>
+<div class="keyhelp">← → Arrow Keys · Swipe</div>
+
+<script>
+const TOTAL = 25;
+let cur = 1;
+
+// Build dots
+const dc = document.getElementById('dots');
+for (let i = 1; i <= TOTAL; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 1 ? ' on' : '');
+  d.onclick = () => goTo(i);
+  dc.appendChild(d);
+}
+
+function updateUI() {
+  document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i + 1 === cur));
+  document.getElementById('progress').style.width = (cur / TOTAL * 100) + '%';
+}
+
+function goTo(n) {
+  if (n < 1 || n > TOTAL) return;
+  const prev = document.getElementById('s' + cur);
+  prev.classList.remove('active');
+  prev.classList.add('exit');
+  setTimeout(() => prev.classList.remove('exit'), 460);
+  cur = n;
+  document.getElementById('s' + cur).classList.add('active');
+  updateUI();
+}
+
+function go(d) { goTo(cur + d); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   go(-1);
+});
+
+let tx = 0;
+document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+updateUI();
+</script>
+</body>
+</html>
